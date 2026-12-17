@@ -213,18 +213,20 @@ export const register: Register = on => {
       return result ? [{ lens, result }] : []
     })
 
-    // A pill is a run of text with a space either side. On a graphical surface
-    // it is framed: a thin border in its colour around a dimmed ground. On the
-    // terminal a border would take a cell each side and two extra rows, so
-    // there it is a plain filled run. Without a fill it is plain text.
-    const framed = e.surface === 'desktop' || e.surface === 'vscode'
+    // A pill is a filled run of text with a space either side: no border and no
+    // extra height on any surface (a Box border takes a cell's room on every
+    // side, desktop included). On a graphical surface it is tinted: its colour
+    // on a dimmed ground of the same hue. On the terminal it is solid, its
+    // colour behind inverse text. Without a fill it is plain text.
+    const tinted = e.surface === 'desktop' || e.surface === 'vscode'
     const pill = (key: string, label: string, fill?: Fill, dim = false) =>
-      fill && framed ? (
-        <Box key={key} borderStyle="round" borderColor={fill} backgroundColor={TINT[fill]}>
-          <Text color={fill} weight="medium">{` ${label} `}</Text>
-        </Box>
-      ) : fill ? (
-        <Text key={key} backgroundColor={fill} color="inverseText" weight="medium">
+      fill ? (
+        <Text
+          key={key}
+          backgroundColor={tinted ? TINT[fill] : fill}
+          color={tinted ? fill : 'inverseText'}
+          weight="medium"
+        >
           {` ${label} `}
         </Text>
       ) : (
@@ -249,7 +251,7 @@ export const register: Register = on => {
                 : undefined
 
           return (
-            <Box key={stage} flexDirection="row" alignItems="center">
+            <Box key={stage} flexDirection="row">
               {index > 0 && <Text dimColor> › </Text>}
               {pill(stage, label, fill, !fill)}
             </Box>
@@ -257,7 +259,7 @@ export const register: Register = on => {
         })}
         {lenses.length > 0 && <Text dimColor> │ </Text>}
         {lenses.map(({ lens, result }, index) => (
-          <Box key={lens} flexDirection="row" alignItems="center">
+          <Box key={lens} flexDirection="row">
             {index > 0 && <Text> </Text>}
             {pill(
               lens,
