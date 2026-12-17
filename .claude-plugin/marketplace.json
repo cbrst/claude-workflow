@@ -1,0 +1,14 @@
+{
+  "name": "claude-workflow",
+  "description": "The workflow plugin for Claude Code: spec, build, review.",
+  "owner": {
+    "name": "cbrst"
+  },
+  "plugins": [
+    {
+      "name": "workflow",
+      "source": "./",
+      "description": "A light spec → build → review loop: /workflow:spec, /workflow:amend, /workflow:review with read-only review lenses, and a status row above the prompt."
+    }
+  ]
+}

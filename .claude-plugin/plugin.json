@@ -1,0 +1,9 @@
+{
+  "name": "workflow",
+  "version": "0.2.0",
+  "description": "A light spec → build → review loop: /workflow:spec, /workflow:amend, /workflow:review with read-only review lenses, and a status row above the prompt.",
+  "author": {
+    "name": "cbrst"
+  },
+  "types": "./types/index.d.ts"
+}
