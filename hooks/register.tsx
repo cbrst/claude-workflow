@@ -107,8 +107,19 @@ const describe = (current: Status): string => {
     .join(' ')
 }
 
+type Fill = 'success' | 'warning' | 'claude'
+
+// The pills' dimmed grounds on graphical surfaces: the theme has no dimmed key
+// for these colours and a hook cannot read its values, so each is a fixed
+// approximation at about 15% alpha, which lets the surface's ground through.
+const TINT: Record<Fill, string> = {
+  success: '#4eba6526',
+  warning: '#ffc10726',
+  claude: '#d7775726',
+}
+
 /** A lens's pill: its fill, or none while it runs or was skipped. */
-const lensFill = (result: LensResult) => {
+const lensFill = (result: LensResult): Fill | undefined => {
   if (result.verdict === 'pass' || result.verdict === 'fixed') return 'success'
   if (result.verdict === 'findings') return 'warning'
 
@@ -202,10 +213,17 @@ export const register: Register = on => {
       return result ? [{ lens, result }] : []
     })
 
-    // A pill is a filled run of text with a space either side: no border and no
-    // extra height on any surface. Without a fill it is plain text.
-    const pill = (key: string, label: string, fill?: string, dim = false) =>
-      fill ? (
+    // A pill is a run of text with a space either side. On a graphical surface
+    // it is framed: a thin border in its colour around a dimmed ground. On the
+    // terminal a border would take a cell each side and two extra rows, so
+    // there it is a plain filled run. Without a fill it is plain text.
+    const framed = e.surface === 'desktop' || e.surface === 'vscode'
+    const pill = (key: string, label: string, fill?: Fill, dim = false) =>
+      fill && framed ? (
+        <Box key={key} borderStyle="round" borderColor={fill} backgroundColor={TINT[fill]}>
+          <Text color={fill} weight="medium">{` ${label} `}</Text>
+        </Box>
+      ) : fill ? (
         <Text key={key} backgroundColor={fill} color="inverseText" weight="medium">
           {` ${label} `}
         </Text>
@@ -221,7 +239,7 @@ export const register: Register = on => {
           const label = stage === 'review' && isFix ? 'fix' : stage
           // Steps behind are done (green); the current one is the accent, or
           // amber while findings are open; done itself is green.
-          const fill =
+          const fill: Fill | undefined =
             index < position || (isCurrent && stage === 'done')
               ? 'success'
               : isCurrent
@@ -231,7 +249,7 @@ export const register: Register = on => {
                 : undefined
 
           return (
-            <Box key={stage} flexDirection="row">
+            <Box key={stage} flexDirection="row" alignItems="center">
               {index > 0 && <Text dimColor> › </Text>}
               {pill(stage, label, fill, !fill)}
             </Box>
@@ -239,7 +257,7 @@ export const register: Register = on => {
         })}
         {lenses.length > 0 && <Text dimColor> │ </Text>}
         {lenses.map(({ lens, result }, index) => (
-          <Box key={lens} flexDirection="row">
+          <Box key={lens} flexDirection="row" alignItems="center">
             {index > 0 && <Text> </Text>}
             {pill(
               lens,

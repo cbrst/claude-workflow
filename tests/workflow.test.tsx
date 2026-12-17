@@ -117,3 +117,38 @@ test('a re-review keeps the reviewed revision and results; a new spec clears the
   expect(JSON.stringify(fresh)).toContain('No review recorded yet.')
   expect(await bandText($, 'desktop')).not.toContain('code')
 })
+
+test('filled pills are framed on desktop and VS Code, flat on the terminal and mobile', async ($, on) => {
+  await start($, on)
+  await $.tool.call({ tool: TOOL, stage: 'review', title: 'Pills' })
+  await $.tool.call({ tool: TOOL, lens: 'code', verdict: 'pass', agentId: 'a1' })
+  await $.tool.call({ tool: TOOL, lens: 'ui', verdict: 'findings', findings: 1, agentId: 'a2' })
+
+  type Frame = { borderColor?: string; backgroundColor?: string }
+  const framed = async (surface: 'terminal' | 'desktop' | 'vscode' | 'mobile') => {
+    const ui = await $.ui.mount({ ...BAND, surface })
+    const boxes = await ui.findAll({ type: 'Box' })
+    await ui.unmount()
+
+    return boxes
+      .filter((box: { props: { borderStyle?: string } }) => box.props.borderStyle)
+      .map(({ props }: { props: Frame }) => ({
+        borderColor: props.borderColor,
+        backgroundColor: props.backgroundColor,
+      }))
+  }
+
+  // spec and build behind, review current, code passed, ui with findings:
+  // each frame in its pill's colour around that colour's dimmed ground.
+  const expected = [
+    { borderColor: 'success', backgroundColor: '#4eba6526' },
+    { borderColor: 'success', backgroundColor: '#4eba6526' },
+    { borderColor: 'claude', backgroundColor: '#d7775726' },
+    { borderColor: 'success', backgroundColor: '#4eba6526' },
+    { borderColor: 'warning', backgroundColor: '#ffc10726' },
+  ]
+  expect(await framed('desktop')).toEqual(expected)
+  expect(await framed('vscode')).toEqual(expected)
+  expect(await framed('terminal')).toEqual([])
+  expect(await framed('mobile')).toEqual([])
+})
